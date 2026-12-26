@@ -46,9 +46,63 @@ POINTS_PER_LIKE_RECEIVED = 1
 POINTS_PER_DISLIKE_RECEIVED = -1
 POINTS_PER_LAUGH_RECEIVED = 1
 
+# Toggle custom/premium emojis via env var (set USE_PREMIUM_EMOJIS=true when Telegram Premium is active)
+USE_PREMIUM_EMOJIS = os.getenv("USE_PREMIUM_EMOJIS", "false").lower() == "true"
+
 EMOJI_ID_LIKE = "5440384032451877242"
 EMOJI_ID_DISLIKE = "5380046837229039430"
 EMOJI_ID_LAUGH = "5373329319399529171"
+
+def icon_id(emoji_id: str) -> Optional[str]:
+    """Return custom emoji ID when premium emojis are enabled, otherwise None."""
+    return emoji_id if USE_PREMIUM_EMOJIS else None
+
+def icon_text(label: str, fallback: str, suffix: bool = False) -> str:
+    """Return label alone when premium button icon is active, or label with fallback emoji otherwise."""
+    if USE_PREMIUM_EMOJIS:
+        return label
+    if not label:
+        return fallback
+    return f"{label} {fallback}" if suffix else f"{fallback} {label}"
+
+def tg_emoji(emoji_id: str, fallback: str) -> str:
+    """Return <tg-emoji> HTML tag when premium emojis are enabled, otherwise standard emoji placeholder."""
+    if USE_PREMIUM_EMOJIS:
+        return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
+    return fallback
+
+MENU_BTN_CONFESS = icon_text("Confess", "✏️")
+MENU_BTN_PROFILE = "👤 Profile"
+MENU_BTN_HELP = icon_text("Help", "ℹ️")
+MENU_BTN_RULES = icon_text("Rules", "📖")
+MENU_BTN_PRIVACY = icon_text("Privacy", "🛡️")
+MENU_BTN_END_CHAT = icon_text("End Chat", "🚪")
+MENU_BTN_CANCEL = icon_text("Cancel", "✖️")
+MENU_BTN_ADMIN_PANEL = icon_text("Admin Panel", "⚙️")
+MENU_BTN_STATS = icon_text("Stats", "📊")
+MENU_BTN_LEADERBOARD = icon_text("Leaderboard", "🏆")
+
+MENU_TEXT_ALIASES = {
+    MENU_BTN_CONFESS: "Confess",
+    "Confess": "Confess",
+    MENU_BTN_PROFILE: "Profile",
+    MENU_BTN_HELP: "Help",
+    "Help": "Help",
+    MENU_BTN_RULES: "Rules",
+    "Rules": "Rules",
+    MENU_BTN_PRIVACY: "Privacy",
+    "Privacy": "Privacy",
+    MENU_BTN_END_CHAT: "End Chat",
+    "End Chat": "End Chat",
+    MENU_BTN_CANCEL: "Cancel",
+    "Cancel": "Cancel",
+    MENU_BTN_ADMIN_PANEL: "Admin Panel",
+    "Admin Panel": "Admin Panel",
+    MENU_BTN_STATS: "Stats",
+    "Stats": "Stats",
+    MENU_BTN_LEADERBOARD: "Leaderboard",
+    "Leaderboard": "Leaderboard",
+}
 MAX_CATEGORIES = 3
 MAX_PHOTO_SIZE_MB = 5
 MAX_VIDEO_SIZE_MB = 50
@@ -865,15 +919,15 @@ async def build_comment_keyboard(comment_id: int, commenter_user_id: int, viewer
     
     # Only reactions and reply - NO profile, NO report, NO contact request
     if commenter_user_id != viewer_user_id:
-        builder.button(text=f"{likes}", icon_custom_emoji_id=EMOJI_ID_LIKE, callback_data=f"react_like_{comment_id}")
-        builder.button(text=f"{laughs}", icon_custom_emoji_id=EMOJI_ID_LAUGH, callback_data=f"react_laugh_{comment_id}")
-        builder.button(text=f"{dislikes}", icon_custom_emoji_id=EMOJI_ID_DISLIKE, callback_data=f"react_dislike_{comment_id}")
+        builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data=f"react_like_{comment_id}")
+        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data=f"react_laugh_{comment_id}")
+        builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data=f"react_dislike_{comment_id}")
     else:
-        builder.button(text=f"{likes}", icon_custom_emoji_id=EMOJI_ID_LIKE, callback_data="noop")
-        builder.button(text=f"{laughs}", icon_custom_emoji_id=EMOJI_ID_LAUGH, callback_data="noop")
-        builder.button(text=f"{dislikes}", icon_custom_emoji_id=EMOJI_ID_DISLIKE, callback_data="noop")
+        builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data="noop")
+        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data="noop")
+        builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data="noop")
     
-    builder.button(text="Reply", icon_custom_emoji_id="5258132936401624790", callback_data=f"reply_{comment_id}")
+    builder.button(text=icon_text("Reply", "↩️"), icon_custom_emoji_id=icon_id("5258132936401624790"), callback_data=f"reply_{comment_id}")
     
     # 4 buttons in row: like, dislike, laugh, reply
     builder.adjust(4)
@@ -978,7 +1032,7 @@ async def show_comments_for_confession(user_id: int, confession_id: int, message
             await message_to_edit.edit_text(msg_text, reply_markup=None)
         else:
             await safe_send_message(user_id, msg_text)
-        nav = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Write Comment", icon_custom_emoji_id="5242667583802451480", callback_data=f"add_{confession_id}")]])
+        nav = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=icon_text("Write Comment", "✏️"), icon_custom_emoji_id=icon_id("5242667583802451480"), callback_data=f"add_{confession_id}")]])
         await safe_send_message(user_id, "You can add your own comment below:", reply_markup=nav)
         return
     
@@ -1044,13 +1098,13 @@ async def show_comments_for_confession(user_id: int, confession_id: int, message
 
     nav_row = []
     if page > 1:
-        nav_row.append(InlineKeyboardButton(text="Prev", icon_custom_emoji_id="6318914868384632604", callback_data=f"comments_page_{confession_id}_{page-1}"))
+        nav_row.append(InlineKeyboardButton(text=icon_text("Prev", "⬅️"), icon_custom_emoji_id=icon_id("6318914868384632604"), callback_data=f"comments_page_{confession_id}_{page-1}"))
     if total_pages > 1:
         nav_row.append(InlineKeyboardButton(text=f"Page {page}/{total_pages}", callback_data="noop"))
     if page < total_pages:
-        nav_row.append(InlineKeyboardButton(text="Next", icon_custom_emoji_id="5359581893589214348", callback_data=f"comments_page_{confession_id}_{page+1}"))
+        nav_row.append(InlineKeyboardButton(text=icon_text("Next", "➡️", suffix=True), icon_custom_emoji_id=icon_id("5359581893589214348"), callback_data=f"comments_page_{confession_id}_{page+1}"))
     
-    nav_keyboard = InlineKeyboardMarkup(inline_keyboard=[nav_row, [InlineKeyboardButton(text="Write Comment", icon_custom_emoji_id="5242667583802451480", callback_data=f"add_{confession_id}")]])
+    nav_keyboard = InlineKeyboardMarkup(inline_keyboard=[nav_row, [InlineKeyboardButton(text=icon_text("Write Comment", "✏️"), icon_custom_emoji_id=icon_id("5242667583802451480"), callback_data=f"add_{confession_id}")]])
     end_txt = f"--- Showing comments {offset+1} to {min(offset+PAGE_SIZE, total_count)} of {total_count} for Confession #{confession_id} ---"
     await safe_send_message(user_id, end_txt, reply_markup=nav_keyboard)
 
@@ -1084,10 +1138,10 @@ async def send_single_comment_ordered(user_id: int, index: int, c_data: dict, co
     if is_author and commenter_uid == confession_owner_id:
         # For confession owner: show "👑 Author" as a clickable link without name
         # The link goes to their profile
-        display_name = f"<tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> <a href=\'{profile_link}\'>Author</a> <tg-emoji emoji-id=\"5280735858926822987\">🏅</tg-emoji>{points}{tag_str}"
+        display_name = f"{tg_emoji('6192874753821247607', '👑')} <a href='{profile_link}'>Author</a> {tg_emoji('5280735858926822987', '🏅')}{points}{tag_str}"
     else:
         # For regular users: show their actual name with link
-        display_name = f"<tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> <a href=\'{profile_link}\'>{profile_name}</a> <tg-emoji emoji-id=\"5280735858926822987\">🏅</tg-emoji>{points}{tag_str}"
+        display_name = f"{tg_emoji('6192874753821247607', '👑')} <a href='{profile_link}'>{profile_name}</a> {tg_emoji('5280735858926822987', '🏅')}{points}{tag_str}"
     
     admin_info = f" [UID: <code>{commenter_uid}</code>]" if is_admin_user else ""
     
@@ -1096,15 +1150,15 @@ async def send_single_comment_ordered(user_id: int, index: int, c_data: dict, co
     builder = InlineKeyboardBuilder()
     
     if commenter_uid != user_id:
-        builder.button(text=f"{likes}", icon_custom_emoji_id=EMOJI_ID_LIKE, callback_data=f"react_like_{db_id}")
-        builder.button(text=f"{laughs}", icon_custom_emoji_id=EMOJI_ID_LAUGH, callback_data=f"react_laugh_{db_id}")
-        builder.button(text=f"{dislikes}", icon_custom_emoji_id=EMOJI_ID_DISLIKE, callback_data=f"react_dislike_{db_id}")
+        builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data=f"react_like_{db_id}")
+        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data=f"react_laugh_{db_id}")
+        builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data=f"react_dislike_{db_id}")
     else:
-        builder.button(text=f"{likes}", icon_custom_emoji_id=EMOJI_ID_LIKE, callback_data="noop")
-        builder.button(text=f"{laughs}", icon_custom_emoji_id=EMOJI_ID_LAUGH, callback_data="noop")
-        builder.button(text=f"{dislikes}", icon_custom_emoji_id=EMOJI_ID_DISLIKE, callback_data="noop")
+        builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data="noop")
+        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data="noop")
+        builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data="noop")
     
-    builder.button(text="Reply", icon_custom_emoji_id="5258132936401624790", callback_data=f"reply_{db_id}")
+    builder.button(text=icon_text("Reply", "↩️"), icon_custom_emoji_id=icon_id("5258132936401624790"), callback_data=f"reply_{db_id}")
     builder.adjust(4)
     keyboard = builder.as_markup()
     
@@ -1182,24 +1236,24 @@ def create_profile_pagination_keyboard(base_callback: str, current_page: int, to
     builder = InlineKeyboardBuilder()
     row = []
     if current_page > 1:
-        row.append(InlineKeyboardButton(text="Prev", icon_custom_emoji_id="6318914868384632604", callback_data=f"{base_callback}_{current_page - 1}"))
+        row.append(InlineKeyboardButton(text=icon_text("Prev", "⬅️"), icon_custom_emoji_id=icon_id("6318914868384632604"), callback_data=f"{base_callback}_{current_page - 1}"))
     if total_pages > 1:
         row.append(InlineKeyboardButton(text=f"Page {current_page}/{total_pages}", callback_data="noop"))
     if current_page < total_pages:
-        row.append(InlineKeyboardButton(text="Next", icon_custom_emoji_id="5359581893589214348", callback_data=f"{base_callback}_{current_page + 1}"))
+        row.append(InlineKeyboardButton(text=icon_text("Next", "➡️", suffix=True), icon_custom_emoji_id=icon_id("5359581893589214348"), callback_data=f"{base_callback}_{current_page + 1}"))
     if row:
         builder.row(*row)
-    builder.row(InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main"))
+    builder.row(InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main"))
     return builder.as_markup()
 def get_main_menu_keyboard(is_admin: bool = False):
     """Create the main menu keyboard that appears above the text input"""
     
     keyboard = ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="Confess", icon_custom_emoji_id="5395444784611480792"), KeyboardButton(text="👤 Profile")],
-            [KeyboardButton(text="Help", icon_custom_emoji_id="5409181322679706928"), KeyboardButton(text="Rules", icon_custom_emoji_id="6028090581094240774")],
-            [KeyboardButton(text="Privacy", icon_custom_emoji_id="5258476306152038031"), KeyboardButton(text="End Chat", icon_custom_emoji_id="5956275721428012889")],
-            [KeyboardButton(text="Cancel", icon_custom_emoji_id="5280803324273115630")],
+            [KeyboardButton(text=MENU_BTN_CONFESS, icon_custom_emoji_id=icon_id("5395444784611480792")), KeyboardButton(text=MENU_BTN_PROFILE)],
+            [KeyboardButton(text=MENU_BTN_HELP, icon_custom_emoji_id=icon_id("5409181322679706928")), KeyboardButton(text=MENU_BTN_RULES, icon_custom_emoji_id=icon_id("6028090581094240774"))],
+            [KeyboardButton(text=MENU_BTN_PRIVACY, icon_custom_emoji_id=icon_id("5258476306152038031")), KeyboardButton(text=MENU_BTN_END_CHAT, icon_custom_emoji_id=icon_id("5956275721428012889"))],
+            [KeyboardButton(text=MENU_BTN_CANCEL, icon_custom_emoji_id=icon_id("5280803324273115630"))],
         ],
         resize_keyboard=True,
         one_time_keyboard=False,
@@ -1208,9 +1262,9 @@ def get_main_menu_keyboard(is_admin: bool = False):
     
     if is_admin:
         keyboard.keyboard.append([
-            KeyboardButton(text="Admin Panel", icon_custom_emoji_id="6129805886383723340"),
-            KeyboardButton(text="Stats", icon_custom_emoji_id="5431577498364158238"),
-            KeyboardButton(text="Leaderboard", icon_custom_emoji_id="5280735858926822987")
+            KeyboardButton(text=MENU_BTN_ADMIN_PANEL, icon_custom_emoji_id=icon_id("6129805886383723340")),
+            KeyboardButton(text=MENU_BTN_STATS, icon_custom_emoji_id=icon_id("5431577498364158238")),
+            KeyboardButton(text=MENU_BTN_LEADERBOARD, icon_custom_emoji_id=icon_id("5280735858926822987"))
         ])
     
     return keyboard
@@ -1267,15 +1321,15 @@ async def start(message: types.Message, state: FSMContext, command: Optional[Com
                 if conf_data['photo_file_id']:
                     caption = f"<b>Confession #{conf_id}</b>\n\n{html.quote(conf_data['text'])}\n\n{category_tags}\n---"
                     builder = InlineKeyboardBuilder()
-                    builder.button(text="Write Comment", icon_custom_emoji_id="5242667583802451480", callback_data=f"add_{conf_id}")
-                    builder.button(text=f"Browse ({comm_count})", icon_custom_emoji_id="5224450179368767019", callback_data=f"browse_{conf_id}")
+                    builder.button(text=icon_text("Write Comment", "✏️"), icon_custom_emoji_id=icon_id("5242667583802451480"), callback_data=f"add_{conf_id}")
+                    builder.button(text=icon_text(f"Browse ({comm_count})", "≡"), icon_custom_emoji_id=icon_id("5224450179368767019"), callback_data=f"browse_{conf_id}")
                     builder.adjust(1, 1)
                     await bot.send_photo(chat_id=user_id, photo=conf_data['photo_file_id'], caption=caption, reply_markup=builder.as_markup())
                 else:
                     txt = f"<b>Confession #{conf_id}</b>\n\n{html.quote(conf_data['text'])}\n\n{category_tags}\n---"
                     builder = InlineKeyboardBuilder()
-                    builder.button(text="Write Comment", icon_custom_emoji_id="5242667583802451480", callback_data=f"add_{conf_id}")
-                    builder.button(text=f"Browse ({comm_count})", icon_custom_emoji_id="5224450179368767019", callback_data=f"browse_{conf_id}")
+                    builder.button(text=icon_text("Write Comment", "✏️"), icon_custom_emoji_id=icon_id("5242667583802451480"), callback_data=f"add_{conf_id}")
+                    builder.button(text=icon_text(f"Browse ({comm_count})", "≡"), icon_custom_emoji_id=icon_id("5224450179368767019"), callback_data=f"browse_{conf_id}")
                     builder.adjust(1, 1)
                     await message.answer(txt, reply_markup=builder.as_markup())  # ← FIXED: removed extra spaces
             except (ValueError, IndexError):
@@ -1295,10 +1349,10 @@ async def start(message: types.Message, state: FSMContext, command: Optional[Com
                 await state.update_data(confession_id=conf_id, parent_comment_id=None)
                 await state.set_state(CommentForm.waiting_for_comment)
                 cancel_kbd = InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="Cancel", icon_custom_emoji_id="5280803324273115630", callback_data="cancel_comment")]
+                    [InlineKeyboardButton(text=icon_text("Cancel", "✖️"), icon_custom_emoji_id=icon_id("5280803324273115630"), callback_data="cancel_comment")]
                 ])
                 await message.answer(
-                    f"<tg-emoji emoji-id=\"5242667583802451480\">✏️</tg-emoji> <b>Write a comment for Confession #{conf_id}</b>\n\n"
+                    f"{tg_emoji('5242667583802451480', '✏️')} <b>Write a comment for Confession #{conf_id}</b>\n\n"
                     f"Send your comment text, sticker, or GIF.\n"
                     f"Type /cancel to abort.",
                     reply_markup=cancel_kbd
@@ -1364,13 +1418,13 @@ async def start(message: types.Message, state: FSMContext, command: Optional[Com
                     keyboard.button(text="💬 Start Chat", callback_data=f"start_chat_{target_user_id}")
                 else:
                     profile_text += "<i>You can request to chat with this user.</i>"
-                    keyboard.button(text="Request Contact", icon_custom_emoji_id="6255580013622464414", callback_data=f"req_contact_profile_{target_user_id}")
+                    keyboard.button(text=icon_text("Request Contact", "🤝"), icon_custom_emoji_id=icon_id("6255580013622464414"), callback_data=f"req_contact_profile_{target_user_id}")
                 
                 # Report user button
                 if user_id != target_user_id:
                     keyboard.button(text="⚠️ Report User", callback_data=f"report_user_{target_user_id}")
                 
-                keyboard.button(text="Back", icon_custom_emoji_id="5399818044866327279", callback_data="noop")
+                keyboard.button(text=icon_text("Back", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="noop")
                 keyboard.adjust(1)
                 
                 await message.answer(profile_text, reply_markup=keyboard.as_markup())
@@ -1384,8 +1438,8 @@ async def start(message: types.Message, state: FSMContext, command: Optional[Com
         points = await get_user_points(user_id)
         
         welcome_text = (
-            f"<tg-emoji emoji-id=\"5339536521009571338\">👋</tg-emoji> Welcome back, <tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> <b>{profile_name}</b>!\n\n"
-            f"<tg-emoji emoji-id=\"5280735858926822987\">⭐</tg-emoji> <b>Your Aura:</b> {points}\n\n"
+            f"{tg_emoji('5339536521009571338', '👋')} Welcome back, {tg_emoji('6192874753821247607', '👑')} <b>{profile_name}</b>!\n\n"
+            f"{tg_emoji('5280735858926822987', '⭐')} <b>Your Aura:</b> {points}\n\n"
             "<b>Available Commands:</b>\n"
             "🕊️ /confess - Submit an anonymous confession\n"
             "✨ /profile - View and manage your profile\n"
@@ -1568,17 +1622,17 @@ async def user_profile(message: types.Message):
     points = await get_user_points(user_id)
     profile_name = await get_profile_name(user_id)
     
-    profile_text = f"<tg-emoji emoji-id=\"5373012449597335010\">✨</tg-emoji> <b>Your Profile</b>\n\n"
-    profile_text += f"<tg-emoji emoji-id=\"5280735858926822987\">⭐</tg-emoji> <b>Aura Points:</b> {points}\n"
-    profile_text += f"🏷️ <b>Display Name:</b> <tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> {html.quote(profile_name)}\n\n"
+    profile_text = f"{tg_emoji('5373012449597335010', '✨')} <b>Your Profile</b>\n\n"
+    profile_text += f"{tg_emoji('5280735858926822987', '⭐')} <b>Aura Points:</b> {points}\n"
+    profile_text += f"🏷️ <b>Display Name:</b> {tg_emoji('6192874753821247607', '👑')} {html.quote(profile_name)}\n\n"
     profile_text += "<b>What would you like to do?</b>"
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Change Display Name", icon_custom_emoji_id="5422683699130933153", callback_data="change_profile_name")],
-        [InlineKeyboardButton(text="My Confessions", icon_custom_emoji_id="5395444784611480792", callback_data="profile_confessions_1")],
-        [InlineKeyboardButton(text="My Comments", icon_custom_emoji_id="5956078724163046673", callback_data="profile_comments_1")],
-        [InlineKeyboardButton(text="My Active Chats", icon_custom_emoji_id="5262838597060422237", callback_data="my_active_chats")],
-        [InlineKeyboardButton(text="Pending Contact Requests", icon_custom_emoji_id="6084901676886526521", callback_data="pending_contact_requests")]
+        [InlineKeyboardButton(text=icon_text("Change Display Name", "🏷️"), icon_custom_emoji_id=icon_id("5422683699130933153"), callback_data="change_profile_name")],
+        [InlineKeyboardButton(text=icon_text("My Confessions", "🕊️"), icon_custom_emoji_id=icon_id("5395444784611480792"), callback_data="profile_confessions_1")],
+        [InlineKeyboardButton(text=icon_text("My Comments", "💭"), icon_custom_emoji_id=icon_id("5956078724163046673"), callback_data="profile_comments_1")],
+        [InlineKeyboardButton(text=icon_text("My Active Chats", "🗨️"), icon_custom_emoji_id=icon_id("5262838597060422237"), callback_data="my_active_chats")],
+        [InlineKeyboardButton(text=icon_text("Pending Contact Requests", "📬"), icon_custom_emoji_id=icon_id("6084901676886526521"), callback_data="pending_contact_requests")]
     ])
     
     await message.answer(profile_text, reply_markup=keyboard)
@@ -1729,17 +1783,17 @@ async def back_to_profile(callback_query: types.CallbackQuery):
     points = await get_user_points(user_id)
     profile_name = await get_profile_name(user_id)
     
-    profile_text = f"<tg-emoji emoji-id=\"5373012449597335010\">✨</tg-emoji> <b>Your Profile</b>\n\n"
-    profile_text += f"<tg-emoji emoji-id=\"5280735858926822987\">⭐</tg-emoji> <b>Aura Points:</b> {points}\n"
-    profile_text += f"🏷️ <b>Display Name:</b> <tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> {html.quote(profile_name)}\n\n"
+    profile_text = f"{tg_emoji('5373012449597335010', '✨')} <b>Your Profile</b>\n\n"
+    profile_text += f"{tg_emoji('5280735858926822987', '⭐')} <b>Aura Points:</b> {points}\n"
+    profile_text += f"🏷️ <b>Display Name:</b> {tg_emoji('6192874753821247607', '👑')} {html.quote(profile_name)}\n\n"
     profile_text += "<b>What would you like to do?</b>"
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Change Display Name", icon_custom_emoji_id="5422683699130933153", callback_data="change_profile_name")],
-        [InlineKeyboardButton(text="My Confessions", icon_custom_emoji_id="5395444784611480792", callback_data="profile_confessions_1")],
-        [InlineKeyboardButton(text="My Comments", icon_custom_emoji_id="5956078724163046673", callback_data="profile_comments_1")],
-        [InlineKeyboardButton(text="My Active Chats", icon_custom_emoji_id="5262838597060422237", callback_data="my_active_chats")],
-        [InlineKeyboardButton(text="Pending Contact Requests", icon_custom_emoji_id="6084901676886526521", callback_data="pending_contact_requests")]
+        [InlineKeyboardButton(text=icon_text("Change Display Name", "🏷️"), icon_custom_emoji_id=icon_id("5422683699130933153"), callback_data="change_profile_name")],
+        [InlineKeyboardButton(text=icon_text("My Confessions", "🕊️"), icon_custom_emoji_id=icon_id("5395444784611480792"), callback_data="profile_confessions_1")],
+        [InlineKeyboardButton(text=icon_text("My Comments", "💭"), icon_custom_emoji_id=icon_id("5956078724163046673"), callback_data="profile_comments_1")],
+        [InlineKeyboardButton(text=icon_text("My Active Chats", "🗨️"), icon_custom_emoji_id=icon_id("5262838597060422237"), callback_data="my_active_chats")],
+        [InlineKeyboardButton(text=icon_text("Pending Contact Requests", "📬"), icon_custom_emoji_id=icon_id("6084901676886526521"), callback_data="pending_contact_requests")]
     ])
     
     await callback_query.message.edit_text(profile_text, reply_markup=keyboard)
@@ -1796,7 +1850,7 @@ async def show_user_confessions(callback_query: types.CallbackQuery):
         await callback_query.message.edit_text(
             "📭 <b>Your Confessions</b>\n\nYou haven't submitted any confessions yet.",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main")]
+                [InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main")]
             ])
         )
         await callback_query.answer()
@@ -1848,7 +1902,7 @@ async def show_user_comments(callback_query: types.CallbackQuery):
         await callback_query.message.edit_text(
             "💬 <b>Your Comments</b>\n\nYou haven't made any comments yet.",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main")]
+                [InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main")]
             ])
         )
         await callback_query.answer()
@@ -1964,7 +2018,7 @@ async def show_active_chats(callback_query: types.CallbackQuery):
         await callback_query.message.edit_text(
             "💬 <b>Your Active Chats</b>\n\nYou have no active chats.",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main")]
+                [InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main")]
             ])
         )
         await callback_query.answer()
@@ -1976,10 +2030,10 @@ async def show_active_chats(callback_query: types.CallbackQuery):
     for chat in chats:
         other_user_name = chat['other_user_name'] or "Anonymous"
         last_msg_time = chat['last_message_at'].strftime('%Y-%m-%d %H:%M') if chat['last_message_at'] else "No messages"
-        response_text += f"👤 <tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> <b>{other_user_name}</b>\n   Last activity: {last_msg_time}\n\n"
-        keyboard.button(text=f"Chat with {other_user_name[:15]}", icon_custom_emoji_id="5251601734253421368", callback_data=f"view_chat_{chat['id']}")
+        response_text += f"👤 {tg_emoji('6192874753821247607', '👑')} <b>{other_user_name}</b>\n   Last activity: {last_msg_time}\n\n"
+        keyboard.button(text=icon_text(f"Chat with {other_user_name[:15]}", "💬"), icon_custom_emoji_id=icon_id("5251601734253421368"), callback_data=f"view_chat_{chat['id']}")
     
-    keyboard.button(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main")
+    keyboard.button(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main")
     keyboard.adjust(1)
     
     await callback_query.message.edit_text(response_text, reply_markup=keyboard.as_markup())
@@ -2018,7 +2072,7 @@ async def view_chat_messages(callback_query: types.CallbackQuery, state: FSMCont
         LIMIT 10
     """, chat_id)
     
-    response_text = f"💬 <b>Chat with <tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> {other_user_name}</b>\n\n"
+    response_text = f"💬 <b>Chat with {tg_emoji('6192874753821247607', '👑')} {other_user_name}</b>\n\n"
     
     if not messages:
         response_text += "<i>No messages yet. Start the conversation!</i>\n\n"
@@ -2027,7 +2081,7 @@ async def view_chat_messages(callback_query: types.CallbackQuery, state: FSMCont
             sender_name = msg['sender_name'] or ("You" if msg['sender_id'] == user_id else "Anonymous")
             time_str = msg['created_at'].strftime('%H:%M') if msg['created_at'] else ""
             
-            emoji_tag = "" if sender_name == "You" else "<tg-emoji emoji-id=\"6192874753821247607\">👑</tg-emoji> "
+            emoji_tag = "" if sender_name == "You" else f"{tg_emoji('6192874753821247607', '👑')} "
             if msg['message_text']:
                 response_text += f"{emoji_tag}<b>{sender_name}</b> ({time_str}):\n{html.quote(msg['message_text'])}\n\n"
             elif msg['sticker_file_id']:
@@ -2038,8 +2092,8 @@ async def view_chat_messages(callback_query: types.CallbackQuery, state: FSMCont
     response_text += "<i>Send a message below to continue. Type /endchat to disconnect.</i>"
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Disconnect Chat", icon_custom_emoji_id="5336965905773504919", callback_data=f"disconnect_chat_{chat_id}")],
-        [InlineKeyboardButton(text="Back to Chats", icon_custom_emoji_id="5399818044866327279", callback_data="my_active_chats")]
+        [InlineKeyboardButton(text=icon_text("Disconnect Chat", "🔗"), icon_custom_emoji_id=icon_id("5336965905773504919"), callback_data=f"disconnect_chat_{chat_id}")],
+        [InlineKeyboardButton(text=icon_text("Back to Chats", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="my_active_chats")]
     ])
     
     await callback_query.message.edit_text(response_text, reply_markup=keyboard)
@@ -2149,7 +2203,7 @@ async def disconnect_chat(callback_query: types.CallbackQuery, state: FSMContext
     await callback_query.message.edit_text(
         "✅ Chat disconnected.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main")]
+            [InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main")]
         ])
     )
     await callback_query.answer()
@@ -2170,7 +2224,7 @@ async def show_pending_contact_requests(callback_query: types.CallbackQuery):
         await callback_query.message.edit_text(
             "📨 <b>Pending Contact Requests</b>\n\nYou have no pending contact requests.",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main")]
+                [InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main")]
             ])
         )
         await callback_query.answer()
@@ -2194,7 +2248,7 @@ async def show_pending_contact_requests(callback_query: types.CallbackQuery):
             InlineKeyboardButton(text=f"❌ Reject", callback_data=f"reject_contact_{req['id']}")
         )
     
-    keyboard.row(InlineKeyboardButton(text="Back to Profile", icon_custom_emoji_id="5399818044866327279", callback_data="profile_main"))
+    keyboard.row(InlineKeyboardButton(text=icon_text("Back to Profile", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="profile_main"))
     
     await callback_query.message.edit_text(response_text, reply_markup=keyboard.as_markup())
     await callback_query.answer()
@@ -2258,13 +2312,13 @@ async def view_user_profile(callback_query: types.CallbackQuery):
     else:
         profile_text += "<i>You can request to chat with this user.</i>"
         # Contact request button
-        keyboard.button(text="Request Contact", icon_custom_emoji_id="6255580013622464414", callback_data=f"req_contact_profile_{target_user_id}")
+        keyboard.button(text=icon_text("Request Contact", "🤝"), icon_custom_emoji_id=icon_id("6255580013622464414"), callback_data=f"req_contact_profile_{target_user_id}")
     
     # Report user button (for all viewers except self)
     if viewer_id != target_user_id:
         keyboard.button(text="⚠️ Report User", callback_data=f"report_user_{target_user_id}")
     
-    keyboard.button(text="Back", icon_custom_emoji_id="5399818044866327279", callback_data="noop")
+    keyboard.button(text=icon_text("Back", "↩️"), icon_custom_emoji_id=icon_id("5399818044866327279"), callback_data="noop")
     keyboard.adjust(1)
     
     await callback_query.message.edit_text(profile_text, reply_markup=keyboard.as_markup())
@@ -2536,11 +2590,11 @@ async def request_confession_preview(message: types.Message, state: FSMContext, 
         return
         
     category_tags = " ".join([f"#{html.quote(cat)}" for cat in selected_categories])
-    preview_msg = f"<tg-emoji emoji-id=\"5190660993046301377\">👀</tg-emoji> <b>Confession Preview</b>\n<b>Categories:</b> {category_tags}\n\n<b>Caption/Text:</b>\n{html.quote(text)}"
+    preview_msg = f"{tg_emoji('5190660993046301377', '👀')} <b>Confession Preview</b>\n<b>Categories:</b> {category_tags}\n\n<b>Caption/Text:</b>\n{html.quote(text)}"
     
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Send Confession", icon_custom_emoji_id="5307879566906247625", callback_data="confirm_confession")],
-        [InlineKeyboardButton(text="Cancel", icon_custom_emoji_id="5280803324273115630", callback_data="cancel_confession")]
+        [InlineKeyboardButton(text=icon_text("Send Confession", "✅"), icon_custom_emoji_id=icon_id("5307879566906247625"), callback_data="confirm_confession")],
+        [InlineKeyboardButton(text=icon_text("Cancel", "✖️"), icon_custom_emoji_id=icon_id("5280803324273115630"), callback_data="cancel_confession")]
     ])
     
     if photo_file_id:
@@ -2650,7 +2704,7 @@ async def receive_audio_confession(message: types.Message, state: FSMContext):
     
     # Ask user about voice modification
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Anonymize Voice (Recommended)", icon_custom_emoji_id="5260382369688333746", callback_data="voice_anon_yes")],
+        [InlineKeyboardButton(text=icon_text("Anonymize Voice (Recommended)", "🎭"), icon_custom_emoji_id=icon_id("5260382369688333746"), callback_data="voice_anon_yes")],
         [InlineKeyboardButton(text="🎤 Keep Original Voice", callback_data="voice_anon_no")]
     ])
     
@@ -3191,7 +3245,7 @@ async def browse_comments(callback_query: types.CallbackQuery):
         if comment_count == 0:
             await callback_query.answer("No comments yet", show_alert=True)
             nav = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="Write Comment", icon_custom_emoji_id="5242667583802451480", callback_data=f"add_{conf_id}")]
+                [InlineKeyboardButton(text=icon_text("Write Comment", "✏️"), icon_custom_emoji_id=icon_id("5242667583802451480"), callback_data=f"add_{conf_id}")]
             ])
             await safe_send_message(user_id, "No comments yet. Be the first to add one!", reply_markup=nav)
             return
@@ -3430,14 +3484,19 @@ async def handle_reaction(callback_query: types.CallbackQuery, reaction_type: st
                 callback_data = button.callback_data
                 icon_emoji = getattr(button, 'icon_custom_emoji_id', None)
                 if callback_data == f"react_like_{comment_id}":
-                    text = f"{likes}"
-                    icon_emoji = EMOJI_ID_LIKE
+                    text = icon_text(f"{likes}", "👍")
+                    icon_emoji = icon_id(EMOJI_ID_LIKE)
                 elif callback_data == f"react_dislike_{comment_id}":
-                    text = f"{dislikes}"
-                    icon_emoji = EMOJI_ID_DISLIKE
+                    text = icon_text(f"{dislikes}", "👎")
+                    icon_emoji = icon_id(EMOJI_ID_DISLIKE)
                 elif callback_data == f"react_laugh_{comment_id}":
-                    text = f"{laughs}"
-                    icon_emoji = EMOJI_ID_LAUGH
+                    text = icon_text(f"{laughs}", "😂")
+                    icon_emoji = icon_id(EMOJI_ID_LAUGH)
+                elif callback_data == f"reply_{comment_id}" and not USE_PREMIUM_EMOJIS:
+                    text = icon_text("Reply", "↩️")
+                    icon_emoji = None
+                elif not USE_PREMIUM_EMOJIS:
+                    icon_emoji = None
                 new_row.append(InlineKeyboardButton(text=text, callback_data=callback_data, icon_custom_emoji_id=icon_emoji))
             new_inline_keyboard.append(new_row)
         new_keyboard = InlineKeyboardMarkup(inline_keyboard=new_inline_keyboard)
@@ -4596,18 +4655,14 @@ async def warn_user(message: types.Message):
         await message.answer(f"❌ Could not send warning: {e}")
 
 
-@dp.message(F.text.in_([
-    "Confess", "👤 Profile", "Help", "Rules", 
-    "Privacy", "End Chat", "Cancel", 
-    "Admin Panel", "Stats"
-]))
+@dp.message(F.text.in_(set(MENU_TEXT_ALIASES.keys())))
 async def handle_menu_buttons(message: types.Message, state: FSMContext):
-    button_text = message.text
+    button_text = MENU_TEXT_ALIASES.get(message.text)
     
     if button_text == "Confess":
         await start_confession(message, state)
     
-    elif button_text == "👤 Profile":
+    elif button_text == "Profile":
         await user_profile(message)
     
     elif button_text == "Help":
@@ -4713,7 +4768,7 @@ async def block_user_start(message: types.Message, state: FSMContext):
         [InlineKeyboardButton(text="7 Days", callback_data="block_7d")],
         [InlineKeyboardButton(text="30 Days", callback_data="block_30d")],
         [InlineKeyboardButton(text="🔴 PERMANENT", callback_data="block_permanent")],
-        [InlineKeyboardButton(text="Cancel", icon_custom_emoji_id="5280803324273115630", callback_data="block_cancel")]
+        [InlineKeyboardButton(text=icon_text("Cancel", "✖️"), icon_custom_emoji_id=icon_id("5280803324273115630"), callback_data="block_cancel")]
     ])
     
     profile_name = user_status['profile_name'] or "Anonymous"
@@ -4992,7 +5047,7 @@ async def broadcast_command(message: types.Message, state: FSMContext):
     
     confirm_keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="✅ Yes, Broadcast", callback_data="confirm_broadcast"),
-         InlineKeyboardButton(text="Cancel", icon_custom_emoji_id="5280803324273115630", callback_data="cancel_broadcast")]
+         InlineKeyboardButton(text=icon_text("Cancel", "✖️"), icon_custom_emoji_id=icon_id("5280803324273115630"), callback_data="cancel_broadcast")]
     ])
     
     await message.answer(
