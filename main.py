@@ -920,11 +920,11 @@ async def build_comment_keyboard(comment_id: int, commenter_user_id: int, viewer
     # Only reactions and reply - NO profile, NO report, NO contact request
     if commenter_user_id != viewer_user_id:
         builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data=f"react_like_{comment_id}")
-        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data=f"react_laugh_{comment_id}")
+        builder.button(text=icon_text(f"{laughs}", "😁"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data=f"react_laugh_{comment_id}")
         builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data=f"react_dislike_{comment_id}")
     else:
         builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data="noop")
-        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data="noop")
+        builder.button(text=icon_text(f"{laughs}", "😁"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data="noop")
         builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data="noop")
     
     builder.button(text=icon_text("Reply", "↩️"), icon_custom_emoji_id=icon_id("5258132936401624790"), callback_data=f"reply_{comment_id}")
@@ -1151,11 +1151,11 @@ async def send_single_comment_ordered(user_id: int, index: int, c_data: dict, co
     
     if commenter_uid != user_id:
         builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data=f"react_like_{db_id}")
-        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data=f"react_laugh_{db_id}")
+        builder.button(text=icon_text(f"{laughs}", "😁"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data=f"react_laugh_{db_id}")
         builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data=f"react_dislike_{db_id}")
     else:
         builder.button(text=icon_text(f"{likes}", "👍"), icon_custom_emoji_id=icon_id(EMOJI_ID_LIKE), callback_data="noop")
-        builder.button(text=icon_text(f"{laughs}", "😂"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data="noop")
+        builder.button(text=icon_text(f"{laughs}", "😁"), icon_custom_emoji_id=icon_id(EMOJI_ID_LAUGH), callback_data="noop")
         builder.button(text=icon_text(f"{dislikes}", "👎"), icon_custom_emoji_id=icon_id(EMOJI_ID_DISLIKE), callback_data="noop")
     
     builder.button(text=icon_text("Reply", "↩️"), icon_custom_emoji_id=icon_id("5258132936401624790"), callback_data=f"reply_{db_id}")
@@ -3465,7 +3465,7 @@ async def handle_reaction(callback_query: types.CallbackQuery, reaction_type: st
         elif reaction_type == "laugh":
             liker_name = await get_profile_name(user_id)
             notification = (
-                f"😂 <b>Someone reacted with laugh to your comment!</b>\n\n"
+                f"😁 <b>Someone reacted with laugh to your comment!</b>\n\n"
                 f"<b>{liker_name}</b> reacted with laugh to your comment.\n\n"
                 f"Keep sharing your thoughts!"
             )
@@ -3490,7 +3490,7 @@ async def handle_reaction(callback_query: types.CallbackQuery, reaction_type: st
                     text = icon_text(f"{dislikes}", "👎")
                     icon_emoji = icon_id(EMOJI_ID_DISLIKE)
                 elif callback_data == f"react_laugh_{comment_id}":
-                    text = icon_text(f"{laughs}", "😂")
+                    text = icon_text(f"{laughs}", "😁")
                     icon_emoji = icon_id(EMOJI_ID_LAUGH)
                 elif callback_data == f"reply_{comment_id}" and not USE_PREMIUM_EMOJIS:
                     text = icon_text("Reply", "↩️")
@@ -3506,7 +3506,7 @@ async def handle_reaction(callback_query: types.CallbackQuery, reaction_type: st
             if "message is not modified" not in str(e):
                 logger.error(f"Error updating reaction UI: {e}")
     
-    emoji_icon = "👍" if reaction_type == "like" else ("👎" if reaction_type == "dislike" else "😂")
+    emoji_icon = "👍" if reaction_type == "like" else ("👎" if reaction_type == "dislike" else "😁")
     await callback_query.answer(f"{emoji_icon} reaction updated!")
 
 @dp.callback_query(F.data.startswith("report_confirm_"))
